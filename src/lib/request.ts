@@ -10,8 +10,15 @@ export async function clientIp(): Promise<string> {
   return ipFromHeaders(h);
 }
 
+/**
+ * Nginx Proxy Manager sets X-Real-IP to the connecting address and *appends* it to
+ * X-Forwarded-For, so only X-Real-IP or the last X-Forwarded-For entry can be trusted;
+ * earlier entries are whatever the client sent.
+ */
 export function ipFromHeaders(h: Headers): string {
+  const real = h.get('x-real-ip')?.trim();
+  if (real) return real;
   const xff = h.get('x-forwarded-for');
-  if (xff) return xff.split(',')[0].trim();
-  return h.get('x-real-ip')?.trim() || '0.0.0.0';
+  if (xff) return xff.split(',').pop()!.trim();
+  return '0.0.0.0';
 }

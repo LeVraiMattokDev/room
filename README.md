@@ -92,17 +92,15 @@ nano .env        # APP_URL, POSTGRES_PASSWORD, SESSION_SECRET, ADMIN_EMAILS, Str
 
 Génère les secrets avec `openssl rand -hex 32`.
 
-### 2. Le réseau partagé avec Nginx Proxy Manager
+### 2. Où écoute l'app
 
-L'app et Nginx Proxy Manager (NPM) doivent partager un réseau Docker pour que NPM
-joigne `room-app:3000` sans exposer l'app.
+Nginx Proxy Manager (NPM) doit pouvoir joindre l'app :
 
-```bash
-docker network create proxy
-docker network connect proxy <nom-du-conteneur-npm>   # ex. nginx-proxy-manager-app-1
-```
+- NPM sur la **même machine** : laisser `APP_BIND=127.0.0.1` ;
+- NPM sur une **autre machine / CT** : `APP_BIND=<IP locale de cette machine>` et un port
+  libre, par ex. `APP_BIND=192.168.1.144` et `APP_PORT=3310`.
 
-Si ton réseau porte un autre nom, mets `PROXY_NETWORK=<nom>` dans `.env`.
+Ne redirige jamais ce port sur la box : seul NPM doit y accéder.
 
 ### 3. Lancer
 
@@ -122,23 +120,21 @@ volume `room_uploads`, la base dans `room_db`.
 |---|---|
 | Domain Names | `cozyroom.page` (ton domaine) |
 | Scheme | `http` |
-| Forward Hostname / IP | `room-app` |
-| Forward Port | `3000` |
+| Forward Hostname / IP | `APP_BIND` (ex. `192.168.1.144`, ou l'IP du conteneur si NPM est sur la même machine) |
+| Forward Port | `APP_PORT` (ex. `3310`) |
 | Block Common Exploits | activé |
 | Websockets Support | indifférent |
 
 Onglet **SSL** : *Request a new SSL Certificate* (Let's Encrypt), *Force SSL*, *HTTP/2*.
 
-Onglet **Advanced**, pour accepter les photos jusqu'à 10 Mo et transmettre l'IP réelle :
+Onglet **Advanced**, pour accepter les photos jusqu'à 10 Mo :
 
 ```nginx
 client_max_body_size 12m;
-proxy_set_header X-Forwarded-For $remote_addr;
-proxy_set_header X-Real-IP $remote_addr;
 ```
 
-> Le rate limiting se base sur `X-Forwarded-For`. L'app n'est publiée que sur
-> `127.0.0.1` ; ne la rends jamais accessible directement depuis le réseau.
+> Le rate limiting utilise `X-Real-IP` (posé par NPM), sinon la dernière entrée de
+> `X-Forwarded-For` : les entrées précédentes peuvent être inventées par le visiteur.
 
 ### 5. Stripe
 

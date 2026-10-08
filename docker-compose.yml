@@ -1,7 +1,7 @@
 # Room — production stack: app + PostgreSQL.
 # 1. cp .env.example .env  and fill it in
 # 2. docker compose up -d --build
-# 3. point Nginx Proxy Manager at room-app:3000 (see README.md)
+# 3. point Nginx Proxy Manager at this machine on APP_PORT (see README.md)
 name: room
 
 services:
@@ -20,13 +20,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Only reachable from this machine. Nginx Proxy Manager is the public entry point;
-    # the app trusts X-Forwarded-For for rate limiting, so never publish this port to the LAN/WAN.
+    # Nginx Proxy Manager is the public entry point. If NPM runs on this machine keep
+    # APP_BIND=127.0.0.1; if it runs on another machine/CT, set APP_BIND to this machine's
+    # LAN IP. Never forward this port on the router: only NPM should reach it.
     ports:
-      - "127.0.0.1:${APP_PORT:-3000}:3000"
-    networks:
-      - default
-      - proxy
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
 
   db:
     image: postgres:17-alpine
@@ -48,9 +46,3 @@ volumes:
   db:
   uploads:
 
-networks:
-  # Shared with the Nginx Proxy Manager container so it can reach room-app:3000.
-  # Create it once:  docker network create proxy   (and attach NPM to it)
-  proxy:
-    external: true
-    name: ${PROXY_NETWORK:-proxy}

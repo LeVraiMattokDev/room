@@ -77,9 +77,10 @@ Chaque entrée : le choix, pourquoi, et ce qu'on abandonne.
 - **Rate limiting dans Postgres** (fenêtres fixes, upsert atomique) : un seul serveur, donc
   pas besoin de Redis. Inscription 5/h/IP, connexion 20/15 min/IP et 8/15 min/email,
   upload 40/h/compte, sauvegarde 60/min, visites 60/min/IP.
-- **IP client** : `X-Forwarded-For` posé par Nginx Proxy Manager. L'app n'est publiée que
-  sur `127.0.0.1` et le réseau Docker partagé avec NPM, pour qu'on ne puisse pas falsifier
-  l'en-tête.
+- **IP client** : `X-Real-IP` posé par Nginx Proxy Manager, sinon la *dernière* entrée de
+  `X-Forwarded-For` (NPM y ajoute l'adresse réelle ; les entrées précédentes viennent du
+  client et peuvent être falsifiées). Le port de l'app n'est joignable que depuis le réseau
+  local, jamais redirigé sur la box.
 - **Uploads** : le format est détecté depuis les octets par sharp (le nom de fichier et le
   type MIME ne comptent pas). Seuls JPEG, PNG, WebP, GIF, AVIF et HEIF passent : SVG et
   autres sont refusés. 10 Mo max, 40 mégapixels max (anti « bombe de décompression »).
