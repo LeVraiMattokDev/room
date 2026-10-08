@@ -1,0 +1,56 @@
+# Room — production stack: app + PostgreSQL.
+# 1. cp .env.example .env  and fill it in
+# 2. docker compose up -d --build
+# 3. point Nginx Proxy Manager at room-app:3000 (see README.md)
+name: room
+
+services:
+  app:
+    build: .
+    image: room:latest
+    container_name: room-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://room:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/room
+      UPLOAD_DIR: /data/uploads
+      NODE_ENV: production
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    # Only reachable from this machine. Nginx Proxy Manager is the public entry point;
+    # the app trusts X-Forwarded-For for rate limiting, so never publish this port to the LAN/WAN.
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    networks:
+      - default
+      - proxy
+
+  db:
+    image: postgres:17-alpine
+    container_name: room-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: room
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: room
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U room -d room"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db:
+  uploads:
+
+networks:
+  # Shared with the Nginx Proxy Manager container so it can reach room-app:3000.
+  # Create it once:  docker network create proxy   (and attach NPM to it)
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
