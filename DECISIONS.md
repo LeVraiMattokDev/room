@@ -4,7 +4,7 @@ Chaque entrée : le choix, pourquoi, et ce qu'on abandonne.
 
 ## Produit (décidé avec Mattok)
 
-- **Domaine** : provisoire, `cozyroom.page`. Il n'apparaît que via `APP_URL`, donc changer de
+- **Domaine** : `room.mattok.ch` (en ligne), `room.pincloud.ch` redirige en 301 vers lui (NPM). Le domaine n'apparaît que via `APP_URL`, donc changer de
   domaine = changer une variable.
 - **Prix Room+** : 2 €/mois ou 20 €/an (2 mois offerts). Les montants affichés viennent de
   `DISPLAY_PRICE_*`, les vrais prix sont dans Stripe.
