@@ -13,8 +13,16 @@ export interface StageObject {
   content: unknown;
 }
 
+export interface InventoryItem {
+  id: string;
+  label: string;
+  art: ReactNode;
+}
+
 interface Props {
   children: ReactNode;
+  /** Object list shown under the room on small screens (tap to open). */
+  inventory?: InventoryItem[];
   objects: StageObject[];
   t: Dict['room'];
   /** Username for visit tracking; omit on demo/editor previews. */
@@ -26,12 +34,14 @@ interface Props {
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function RoomStage({ children, objects, t, track, fit = 'viewport' }: Props) {
+export function RoomStage({ children, objects, t, track, fit = 'viewport', inventory }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [hot, setHot] = useState<{ id: string; x: number; y: number } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [touch, setTouch] = useState(false);
+  const [scrollable, setScrollable] = useState(false);
+  const [swiped, setSwiped] = useState(false);
   const lastFocus = useRef<HTMLElement | null>(null);
   const byId = useRef(new Map<string, StageObject>());
   byId.current = new Map(objects.map((o) => [o.id, o]));
@@ -97,7 +107,31 @@ export function RoomStage({ children, objects, t, track, fit = 'viewport' }: Pro
     const sc = scrollerRef.current;
     if (!sc) return;
     setTouch(window.matchMedia('(hover: none)').matches);
+    const fits = () => setScrollable(sc.scrollWidth > sc.clientWidth + 4);
+    fits();
     if (sc.scrollWidth > sc.clientWidth) sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
+    // hide the hint on a real interaction, not on the programmatic centring above
+    const onScroll = () => setSwiped(true);
+    const events = ['touchstart', 'pointerdown', 'wheel'] as const;
+    events.forEach((ev) => sc.addEventListener(ev, onScroll, { passive: true, once: true }));
+    window.addEventListener('resize', fits);
+    return () => {
+      events.forEach((ev) => sc.removeEventListener(ev, onScroll));
+      window.removeEventListener('resize', fits);
+    };
+  }, []);
+
+  /** Bring an object into view (inventory taps) and make it glow briefly. */
+  const focusObject = useCallback((id: string) => {
+    const sc = scrollerRef.current;
+    const el = stageRef.current?.querySelector<SVGGElement>(`.rm-obj[data-id="${CSS.escape(id)}"]`);
+    if (!sc || !el) return el ?? null;
+    const r = el.getBoundingClientRect();
+    const s = sc.getBoundingClientRect();
+    sc.scrollTo({ left: sc.scrollLeft + r.left - s.left - (s.width - r.width) / 2, behavior: 'smooth' });
+    el.classList.add('is-hot');
+    setTimeout(() => el.classList.remove('is-hot'), 1600);
+    return el;
   }, []);
 
   // ── visit beacon ──
@@ -185,9 +219,29 @@ export function RoomStage({ children, objects, t, track, fit = 'viewport' }: Pro
           )}
         </div>
       </div>
+      {scrollable && !swiped && (
+        <p className="swipe-hint" aria-hidden>
+          <span>←</span> {t.swipe} <span>→</span>
+        </p>
+      )}
       <p className="room-hint" aria-hidden>
         {touch ? t.hintTouch : t.hint}
       </p>
+      {inventory && inventory.length > 0 && (
+        <section className="inventory" aria-label={t.inside}>
+          <h2 className="inventory-title">{t.inside}</h2>
+          <ul>
+            {inventory.map((it) => (
+              <li key={it.id}>
+                <button type="button" onClick={(e) => openObject(it.id, focusObject(it.id) ?? e.currentTarget)}>
+                  <span className="inventory-art">{it.art}</span>
+                  <span className="inventory-label">{it.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {/* Accessible list of objects, for screen readers and keyboard users who prefer it */}
       <nav className="sr-only" aria-label={t.objects}>
         <ul>

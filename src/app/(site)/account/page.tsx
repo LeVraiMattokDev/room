@@ -31,6 +31,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       {checkout === 'success' && <p className="ok notice">{t.account.checkoutSuccess}</p>}
 
+      {viewer.isAdmin && (
+        <section className="px-panel account-card admin-card">
+          <h2>{t.account.adminTitle}</h2>
+          <p className="muted">{t.account.adminText}</p>
+          <Link href="/admin" className="btn btn-sm">{t.account.adminCta}</Link>
+        </section>
+      )}
+
       <section className="px-panel account-card">
         <h2>{t.account.plan}</h2>
         <p className="plan-line">

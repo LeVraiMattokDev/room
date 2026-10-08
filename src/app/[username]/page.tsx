@@ -32,8 +32,11 @@ export default async function PublicRoomPage({ params }: Props) {
   const { lang, t } = await getDict();
   return (
     <main className="public-room">
-      <h1 className="sr-only">{data.name}</h1>
-      <RoomView room={data.room} lang={lang} track={data.user.username} />
+      <header className="public-head">
+        <h1>{data.name}</h1>
+        {data.tagline && <p>{data.tagline}</p>}
+      </header>
+      <RoomView room={data.room} lang={lang} track={data.user.username} inventory />
       <div className="public-bar">
         <p className="public-name">
           {data.name}

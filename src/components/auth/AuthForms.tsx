@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
 import { checkUsernameAction, loginAction, resetAction, signupAction, type FormState } from '@/app/actions/auth';
 import type { Dict } from '@/lib/i18n/dict';
+import { withLegalLinks } from '../LegalLinks';
 
 type T = Dict['auth'];
 
@@ -14,10 +15,11 @@ export function errorText(t: T, code?: string): string | null {
   if (code === 'password') return t.passwordHint;
   if (code === 'email') return t.email;
   if (code === 'resetInvalid') return t.resetInvalid;
+  if (code === 'mustAccept') return t.mustAccept;
   return t.errors.generic;
 }
 
-export function SignupForm({ t, domain }: { t: T; domain: string }) {
+export function SignupForm({ t, domain, legal }: { t: T; domain: string; legal: Record<string, string> }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signupAction, null);
   const [username, setUsername] = useState(state?.fields?.username ?? '');
   const [avail, setAvail] = useState<string | null>(null);
@@ -67,6 +69,10 @@ export function SignupForm({ t, domain }: { t: T; domain: string }) {
         <input id="password" name="password" type="password" required minLength={10} maxLength={200} autoComplete="new-password" aria-describedby="pw-hint" />
         <p id="pw-hint" className="hint">{t.passwordHint}</p>
       </div>
+      <label className="check accept">
+        <input type="checkbox" name="accept" value="1" required />
+        <span>{withLegalLinks(t.acceptTerms, legal)}</span>
+      </label>
       {/* honeypot */}
       <div aria-hidden className="hp">
         <label htmlFor="website">Website</label>

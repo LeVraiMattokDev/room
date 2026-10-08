@@ -17,7 +17,7 @@ export default async function SignupPage() {
     <main className="narrow auth-page">
       <h1>{t.auth.signupTitle}</h1>
       <div className="px-panel auth-card">
-        <SignupForm t={t.auth} domain={appDomain()} />
+        <SignupForm t={t.auth} domain={appDomain()} legal={{ terms: t.legal.terms, privacy: t.legal.privacy }} />
       </div>
     </main>
   );

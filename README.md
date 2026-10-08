@@ -156,15 +156,28 @@ Après modification de `.env` : `docker compose up -d` (recrée le conteneur).
 Pour tester en local : `stripe listen --forward-to localhost:3100/api/stripe/webhook`
 (Stripe CLI) et les clés `sk_test_…`.
 
-### 6. Offrir Room+ sans Stripe
+### 6. Pages légales
 
-Connecte-toi avec un email listé dans `ADMIN_EMAILS` → **Admin** → choisis une date →
+`/legal/terms` (CGU), `/legal/sales` (CGV) et `/legal/privacy` (confidentialité) sont prêtes, en
+français et en anglais (textes dans `src/lib/legal.ts`). Renseigne l'éditeur du site dans `.env`
+(`LEGAL_NAME`, `LEGAL_ADDRESS`, `LEGAL_EMAIL`) puis `docker compose up -d`. Tant que ces
+champs sont vides, les pages affichent « [à compléter] ». Les textes sont une base sérieuse
+mais pas un avis juridique : fais-les relire avant de vendre à grande échelle.
+
+L'inscription demande d'accepter les CGU et la politique de confidentialité, et le paiement
+demande d'accepter les CGV (cases à cocher vérifiées côté serveur).
+
+### 7. Offrir Room+ sans Stripe
+
+Le panel admin est sur `/admin`. Pour y accéder, crée un compte (ou connecte-toi) avec un email
+listé dans `ADMIN_EMAILS` : un lien **Admin** apparaît dans le menu, et un encart
+« Administration » en haut de la page Compte. Ensuite : choisis une date →
 *Give Room+*. Room+ s'arrête tout seul à cette date. *Revoke gift* l'annule.
 
 Mot de passe oublié (il n'y a pas d'envoi d'email) : dans Admin, *Reset link* génère
 un lien valable 48 h à envoyer à la personne.
 
-### 7. Sauvegardes
+### 8. Sauvegardes
 
 ```bash
 ./scripts/backup.sh      # → backups/db_<date>.dump + backups/uploads_<date>.tar.gz (14 derniers gardés)

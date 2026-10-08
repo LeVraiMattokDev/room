@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { checkoutAction } from '@/app/actions/billing';
+import { withLegalLinks } from '@/components/LegalLinks';
 import { getViewer } from '@/lib/auth/session';
 import { getDict } from '@/lib/i18n/server';
 import { stripeConfigured } from '@/lib/services/billing';
@@ -25,6 +26,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <p className="lead">{t.pricing.lead}</p>
       </header>
       {error === 'stripe' && <p className="error notice">{t.account.stripeMissing}</p>}
+      {error === 'accept' && <p className="error notice">{t.pricing.mustAccept}</p>}
       <div className="plans">
         <section className="px-panel plan">
           <h2>{t.pricing.free}</h2>
@@ -55,16 +57,20 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           ) : !viewer ? (
             <Link href="/signup" className="btn">{t.pricing.cta}</Link>
           ) : (
-            <div className="row">
-              <form action={checkoutAction}>
-                <input type="hidden" name="interval" value="month" />
-                <button type="submit" className="btn" disabled={!canPay}>{t.pricing.monthly} · {PRICE_MONTH}</button>
-              </form>
-              <form action={checkoutAction}>
-                <input type="hidden" name="interval" value="year" />
-                <button type="submit" className="btn btn-ghost" disabled={!canPay}>{t.pricing.yearly} · {PRICE_YEAR}</button>
-              </form>
-            </div>
+            <form action={checkoutAction} className="form-stack">
+              <label className="check accept">
+                <input type="checkbox" name="accept" value="1" required />
+                <span>{withLegalLinks(t.pricing.acceptSales, { sales: t.legal.sales })}</span>
+              </label>
+              <div className="row">
+                <button type="submit" name="interval" value="month" className="btn" disabled={!canPay}>
+                  {t.pricing.monthly} · {PRICE_MONTH}
+                </button>
+                <button type="submit" name="interval" value="year" className="btn btn-ghost" disabled={!canPay}>
+                  {t.pricing.yearly} · {PRICE_YEAR}
+                </button>
+              </div>
+            </form>
           )}
           <p className="hint">{t.pricing.promo}</p>
         </section>

@@ -31,6 +31,8 @@ const snap = (v: number) => Math.round(v / GRID) * GRID;
 export function EditorStage({ room, selected, lang, hiddenIds, onSelect, onMove, onDragStart }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: string; dx: number; dy: number; w: number; h: number; started: boolean } | null>(null);
+  /** Panning the zoomed stage by dragging on empty space. */
+  const pan = useRef<{ x: number; left: number } | null>(null);
   const [dragging, setDragging] = useState(false);
   const kf = useRef(new KeyframeBag()).current;
   const cache = useRef(new WeakMap<PlacedObject, { theme: string; el: ReactElement; lights: ReactElement[] }>()).current;
@@ -86,6 +88,11 @@ export function EditorStage({ room, selected, lang, hiddenIds, onSelect, onMove,
     const id = el?.dataset.id;
     if (!id) {
       onSelect(null);
+      const box = svgRef.current?.parentElement;
+      if (box && box.scrollWidth > box.clientWidth) {
+        pan.current = { x: e.clientX, left: box.scrollLeft };
+        svgRef.current?.setPointerCapture(e.pointerId);
+      }
       return;
     }
     const o = room.objects.find((x) => x.id === id);
@@ -99,6 +106,11 @@ export function EditorStage({ room, selected, lang, hiddenIds, onSelect, onMove,
   };
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (pan.current) {
+      const box = svgRef.current?.parentElement;
+      if (box) box.scrollLeft = pan.current.left - (e.clientX - pan.current.x);
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const pt = toSvg(e);
@@ -113,6 +125,11 @@ export function EditorStage({ room, selected, lang, hiddenIds, onSelect, onMove,
   };
 
   const end = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (pan.current) {
+      pan.current = null;
+      svgRef.current?.releasePointerCapture(e.pointerId);
+      return;
+    }
     if (!drag.current) return;
     svgRef.current?.releasePointerCapture(e.pointerId);
     drag.current = null;

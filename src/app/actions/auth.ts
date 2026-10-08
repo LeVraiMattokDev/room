@@ -19,6 +19,7 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
   const fields = { email, username };
   // honeypot: bots fill every field
   if (str(form, 'website')) return { error: 'generic', fields };
+  if (str(form, 'accept') !== '1') return { error: 'mustAccept', fields };
   const ip = await clientIp();
   if (!(await rateLimit(`signup:${ip}`, 5, 3600))) return { error: 'rate', fields };
   try {

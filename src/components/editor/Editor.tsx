@@ -52,6 +52,7 @@ export function Editor({ roomId, initial, plus, username, domain, lang, t, catal
   const [room, setRoom] = useState<RoomData>(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<'add' | 'theme'>('add');
+  const [zoom, setZoom] = useState(false);
   const [status, setStatus] = useState<Status>('clean');
   const [error, setError] = useState<string | null>(null);
   const [, startSave] = useTransition();
@@ -191,11 +192,14 @@ export function Editor({ roomId, initial, plus, username, domain, lang, t, catal
           <span className={`save-status ${status}`} aria-live="polite">
             {status === 'dirty' ? t.unsaved : status === 'saving' ? t.saving : status === 'saved' ? t.saved : status === 'error' ? error : ''}
           </span>
-          <Link href="/account" className="btn btn-ghost btn-sm hide-sm">
-            ⚙
+          <Link href="/account" className="btn btn-ghost btn-sm icon-only" aria-label={t.account} title={t.account}>
+            <svg width="14" height="14" viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden>
+              <path d="M2 0h3v1H2zM1 1h5v1H1zM1 2h1v1H1zM5 2h1v1H5zM1 3h5v1H1zM0 5h7v1H0zM0 6h7v1H0z" fill="currentColor" />
+            </svg>
           </Link>
-          <a href={`/${username}`} target="_blank" rel="noopener" className="btn btn-ghost btn-sm hide-sm">
-            {t.viewRoom}
+          <a href={`/${username}`} target="_blank" rel="noopener" className="btn btn-ghost btn-sm">
+            <span className="hide-sm">{t.viewRoom}</span>
+            <span className="show-sm" aria-hidden>↗</span>
           </a>
           <button type="button" className="btn btn-sm" onClick={save} disabled={status === 'saving' || status === 'clean' || status === 'saved'}>
             {status === 'saving' ? t.saving : t.save}
@@ -205,7 +209,7 @@ export function Editor({ roomId, initial, plus, username, domain, lang, t, catal
 
       <div className="editor-main">
         <div className="editor-stage-wrap">
-          <div className="editor-stage">
+          <div className={`editor-stage${zoom ? ' is-zoomed' : ''}`}>
             <EditorStage
               room={room}
               selected={selected}
@@ -218,7 +222,12 @@ export function Editor({ roomId, initial, plus, username, domain, lang, t, catal
               onMove={(id, x, y) => updateObject(id, { x, y }, false)}
             />
           </div>
-          <p className="hint editor-hint">{sel ? t.bringFront : t.selectHint}</p>
+          <div className="editor-stage-tools">
+            <p className="hint editor-hint">{sel ? t.bringFront : t.selectHint}</p>
+            <button type="button" className="btn btn-ghost btn-sm zoom-btn" onClick={() => setZoom((z) => !z)} aria-pressed={zoom}>
+              {zoom ? `− ${t.zoomOut}` : `+ ${t.zoomIn}`}
+            </button>
+          </div>
           {!plus && hiddenIds.size > 0 && <p className="hint">{t.premiumHidden}</p>}
         </div>
 
@@ -262,6 +271,30 @@ export function Editor({ roomId, initial, plus, username, domain, lang, t, catal
                   <input id="obj-label" value={sel.label ?? ''} placeholder={selDef.label} maxLength={40} onChange={(e) => updateObject(sel.id, { label: e.target.value || undefined })} />
                 </div>
               )}
+
+              <div className="field">
+                <span className="label">{t.nudge}</span>
+                <div className="dpad" role="group" aria-label={t.nudge}>
+                  {(
+                    [
+                      ['←', -2, 0],
+                      ['↑', 0, -2],
+                      ['↓', 0, 2],
+                      ['→', 2, 0],
+                    ] as const
+                  ).map(([label, dx, dy]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`${t.nudge} ${label}`}
+                      onClick={() => updateObject(sel.id, { x: sel.x + dx, y: sel.y + dy })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="inspector-tools">
                 <label className="check">

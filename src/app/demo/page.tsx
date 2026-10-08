@@ -13,7 +13,11 @@ export default async function DemoPage() {
   const { lang, t } = await getDict();
   return (
     <main className="public-room">
-      <RoomView room={DEMO_ROOM} lang={lang} />
+      <header className="public-head">
+        <h1>Mila</h1>
+        <p>{lang === 'fr' ? 'Room de démonstration' : 'Demo room'}</p>
+      </header>
+      <RoomView room={DEMO_ROOM} lang={lang} inventory />
       <div className="public-bar">
         <p className="public-name">
           mila

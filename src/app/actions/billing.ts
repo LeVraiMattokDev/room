@@ -11,6 +11,7 @@ export async function checkoutAction(form: FormData) {
   if (!viewer) redirect('/signup');
   if (!stripeConfigured()) redirect('/pricing?error=stripe');
   if (viewer.plan.source === 'stripe') redirect('/account');
+  if (form.get('accept') !== '1') redirect('/pricing?error=accept');
   if (!(await rateLimit(`checkout:${viewer.user.id}`, 10, 3600))) redirect('/pricing?error=rate');
   const interval = form.get('interval') === 'year' ? 'year' : 'month';
   const s = await stripe();
